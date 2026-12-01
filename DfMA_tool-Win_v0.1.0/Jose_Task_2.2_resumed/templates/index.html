@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IFC → BIM Ontology · Steel Structure Analyser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c1118; --panel:#121a24; --panel-2:#0f1620; --line:#21303f;
+    --ink:#dfe8f2; --muted:#7f93a8; --faint:#54657a;
+    --cyan:#39c2d7; --cyan-dim:#1d6b78; --amber:#e0a13c; --red:#e2615a; --green:#57c98a;
+    --grid: rgba(57,194,215,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;line-height:1.5}
+  body{
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:32px 32px;
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:42px 28px 80px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;
+    border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:30px;gap:20px;flex-wrap:wrap}
+  h1{font-size:23px;font-weight:600;margin:0;letter-spacing:-.2px}
+  h1 .tick{color:var(--cyan)}
+  .sub{color:var(--muted);font-size:13px;margin-top:6px;max-width:640px}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  .badge{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--cyan);border:1px solid var(--cyan-dim);
+    padding:5px 10px;border-radius:3px;white-space:nowrap}
+
+  /* drop zone */
+  .drop{border:1.5px dashed var(--line);border-radius:8px;background:var(--panel-2);
+    padding:46px 24px;text-align:center;transition:.18s;cursor:pointer;position:relative}
+  .drop:hover,.drop.over{border-color:var(--cyan);background:#101b26}
+  .drop h2{font-size:16px;font-weight:600;margin:0 0 6px}
+  .drop p{color:var(--muted);margin:0;font-size:13px}
+  .drop .glyph{font-size:28px;color:var(--cyan);margin-bottom:12px;font-family:"IBM Plex Mono",monospace}
+  input[type=file]{display:none}
+  .row{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:18px;flex-wrap:wrap}
+  button{font-family:"IBM Plex Sans",sans-serif;font-size:14px;font-weight:600;
+    background:var(--cyan);color:#06222a;border:0;padding:10px 20px;border-radius:4px;cursor:pointer;transition:.15s}
+  button:hover{filter:brightness(1.08)}
+  button.ghost{background:transparent;color:var(--cyan);border:1px solid var(--cyan-dim)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .fname{color:var(--muted);font-size:13px}
+
+  .hidden{display:none}
+  .verdict{margin-top:30px;border-radius:8px;border:1px solid var(--line);overflow:hidden}
+  .verdict .bar{padding:18px 22px;display:flex;align-items:center;gap:16px}
+  .verdict.yes .bar{background:linear-gradient(90deg,#11241c,transparent);border-left:3px solid var(--green)}
+  .verdict.no .bar{background:linear-gradient(90deg,#27171a,transparent);border-left:3px solid var(--red)}
+  .verdict .dot{width:11px;height:11px;border-radius:50%;flex:none}
+  .verdict.yes .dot{background:var(--green);box-shadow:0 0 12px var(--green)}
+  .verdict.no .dot{background:var(--red);box-shadow:0 0 12px var(--red)}
+  .verdict .v-title{font-weight:600;font-size:16px}
+  .verdict .v-reason{color:var(--muted);font-size:13px;margin-top:2px}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;
+    background:var(--line);border:1px solid var(--line);border-top:0}
+  .stat{background:var(--panel);padding:16px 18px}
+  .stat .n{font-family:"IBM Plex Mono",monospace;font-size:25px;font-weight:600;color:var(--ink)}
+  .stat .l{color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-top:3px}
+
+  .grid2{display:grid;grid-template-columns:1.3fr .7fr;gap:22px;margin-top:26px}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .card .head{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;
+    justify-content:space-between;align-items:center}
+  .card .head h3{margin:0;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .card .body{padding:0;max-height:460px;overflow:auto}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--panel-2);white-space:nowrap}
+  th{position:sticky;top:0;background:var(--panel-2);color:var(--faint);font-weight:600;
+    font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;z-index:1}
+  td.mono,th.mono{font-family:"IBM Plex Mono",monospace}
+  tr:hover td{background:#0f1925}
+  .tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;padding:2px 7px;border-radius:3px;
+    border:1px solid var(--line)}
+  .tag.Stud{color:#8fd0ff;border-color:#2a4a63}
+  .tag.Track{color:#9be0c4;border-color:#27513f}
+  .tag.Joist{color:#c9b6f0;border-color:#3e3360}
+  .tag.Nogging{color:#e9c98a;border-color:#5a4824}
+  .tag.Fastener{color:#e89b96;border-color:#5e2f2c}
+  .tag.Structural_element{color:var(--muted)}
+  .tag.Crossing{color:var(--cyan);border-color:var(--cyan-dim)}
+  .tag.Perpendicular{color:#9be0c4;border-color:#27513f}
+  .tag.Angled{color:#e9c98a;border-color:#5a4824}
+  .tag.Double_Angled{color:#e8b06a;border-color:#7a531f}
+  .tag.Lateral{color:#c9b6f0;border-color:#3e3360}
+  .tag.Connection{color:var(--muted)}
+
+  .countbars{padding:16px 18px;display:flex;flex-direction:column;gap:11px}
+  .cb{display:grid;grid-template-columns:96px 1fr 34px;align-items:center;gap:10px;font-size:12.5px}
+  .cb .track{height:8px;background:var(--panel-2);border-radius:4px;overflow:hidden}
+  .cb .fill{height:100%;background:linear-gradient(90deg,var(--cyan-dim),var(--cyan));border-radius:4px}
+  .cb .num{font-family:"IBM Plex Mono",monospace;text-align:right;color:var(--muted)}
+
+  .filterbar{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-family:"IBM Plex Mono",monospace;font-size:11px;padding:3px 9px;border-radius:3px;
+    border:1px solid var(--line);color:var(--muted);cursor:pointer;background:transparent}
+  .chip.active{color:var(--cyan);border-color:var(--cyan-dim);background:#0e1c24}
+
+  .err{margin-top:24px;background:#27171a;border:1px solid #5e2f2c;color:#f0b6b1;
+    padding:14px 18px;border-radius:6px;font-size:13.5px}
+  .spinner{display:inline-block;width:15px;height:15px;border:2px solid #06222a;
+    border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .foot{margin-top:40px;color:var(--faint);font-size:11.5px;border-top:1px solid var(--line);padding-top:16px}
+  .foot .mono{color:var(--muted)}
+  .panel-overview-card{
+    margin-top:30px;
+    margin-bottom:22px;
+  }
+
+  .panel-head-actions{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+
+  .panel-position{
+    color:var(--cyan);
+    border:1px solid var(--cyan-dim);
+    border-radius:4px;
+    padding:6px 10px;
+    font-size:12px;
+    white-space:nowrap;
+  }
+
+  .selected-panel-info{
+    padding:12px 18px;
+    color:var(--muted);
+    font-size:12.5px;
+    border-bottom:1px solid var(--line);
+  }
+
+  .panel-table-wrap{
+    max-height:350px;
+    overflow:auto;
+  }
+
+  #panelTable{
+    min-width:1150px;
+  }
+
+  #panelTable tbody tr{
+    cursor:pointer;
+  }
+
+  #panelTable tbody tr.selected td{
+    background:#102733;
+    border-bottom-color:var(--cyan-dim);
+  }
+
+  #panelTable tbody tr:hover td{
+    background:#0f202c;
+  }
+
+  .repeat-count{
+    color:var(--cyan);
+    font-weight:600;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span class="tick">▚</span> IFC → BIM Ontology <span style="color:var(--faint)">/</span> Steel Structure Analyser</h1>
+      <div class="sub">Upload an IFC model. If it contains light-gauge steel framing, the elements are
+        classified into the ontology taxonomy (Stud · Track · Joist · Nogging · Fastener), connections are
+        detected geometrically, and a reasoner-consistent Turtle ontology is generated.</div>
+    </div>
+    <span class="badge" id="schemaBadge">awaiting model</span>
+  </header>
+
+  <div class="drop" id="drop">
+    <input type="file" id="file" accept=".ifc,.ifczip">
+    <div class="glyph">[ + ]</div>
+    <h2>Drop an .ifc file here</h2>
+    <p>or click to browse · max 200&nbsp;MB</p>
+    <div class="row">
+      <span class="fname" id="fname"></span>
+    </div>
+    <div class="row">
+      <button id="run" disabled>Analyse model</button>
+    </div>
+  </div>
+
+  <div id="err" class="err hidden"></div>
+
+  <div id="results" class="hidden">
+      <div class="card panel-overview-card">
+        <div class="head">
+          <h3>Panel overview</h3>
+
+          <div class="panel-head-actions">
+            <span
+              id="panelPosition"
+              class="mono panel-position"
+            >
+              All / 0
+            </span>
+
+            <button
+              class="ghost"
+              id="showAllPanels"
+              type="button"
+            >
+              Show all panels
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="selectedPanelInfo"
+          class="selected-panel-info"
+        >
+          Showing the complete building
+        </div>
+
+        <div class="panel-table-wrap">
+          <table id="panelTable">
+            <thead>
+              <tr>
+                <th class="mono">group</th>
+                <th class="mono">qty</th>
+                <th>panel</th>
+                <th class="mono">GlobalId</th>
+                <th class="mono">storey</th>
+                <th class="mono">X</th>
+                <th class="mono">Y</th>
+                <th class="mono">Z</th>
+                <th>material</th>
+                <th class="mono">elements</th>
+                <th class="mono">connections</th>
+              </tr>
+            </thead>
+
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+    <div class="verdict" id="verdict">
+      <div class="bar">
+        <span class="dot"></span>
+        <div>
+          <div class="v-title" id="vTitle"></div>
+          <div class="v-reason" id="vReason"></div>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="head">
+          <h3>Classified elements</h3>
+          <div class="filterbar" id="filters"></div>
+        </div>
+        <div class="body">
+          <table id="elemTable">
+            <thead><tr>
+              <th class="mono">class</th><th>name</th><th class="mono">ifc</th>
+              <th class="mono">W</th><th class="mono">H</th><th class="mono">t</th>
+              <th class="mono">L</th><th class="mono">storey</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="head"><h3>Ontology class distribution</h3></div>
+        <div class="countbars" id="countbars"></div>
+        <div class="head" style="border-top:1px solid var(--line)">
+          <h3>Generated ontology</h3>
+          <button class="ghost" id="dl" disabled>Download .ttl</button>
+        </div>
+        <div class="countbars" style="color:var(--muted);font-size:12.5px">
+          <div id="ttlNote">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:22px">
+      <div class="head">
+        <h3>Detected connections</h3>
+        <div class="filterbar" id="connFilters"></div>
+      </div>
+      <div class="head" style="border-top:0;padding-top:0">
+        <span class="mono" id="connCount" style="color:var(--faint);font-size:11.5px"></span>
+      </div>
+      <div class="body">
+        <table id="connTable">
+          <thead><tr>
+            <th class="mono">type</th>
+            <th class="mono">process</th>
+            <th class="mono">resource</th>
+            <th class="mono">element A</th>
+            <th class="mono">element B</th>
+            <th class="mono">gap</th>
+            <th class="mono">overlap Z</th>
+            <th class="mono">contact (x,y,z)</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    BIM_Ontology · reified Geometric/Project information · connectsElement / hasIntersection ·
+    Crossing classified by the SWRL rule (zero gap + positive Z-overlap). Output validated
+    <span class="mono">CONSISTENT</span> under HermiT.
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let fileObj = null;
+let ttlText = null;
+
+let allElems = [];
+let activeFilter = "ALL";
+
+let allConns = [];
+let connFilter = "ALL";
+
+let allPanels = [];
+let activePanelId = "ALL";
+
+let analysisData = null;
+
+const drop = $("#drop"), fileIn = $("#file");
+drop.addEventListener("click", () => fileIn.click());
+["dragover","dragenter"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop", ev => { if(ev.dataTransfer.files.length) setFile(ev.dataTransfer.files[0]); });
+fileIn.addEventListener("change", () => { if(fileIn.files.length) setFile(fileIn.files[0]); });
+
+function setFile(f){ fileObj=f; $("#fname").textContent = f.name + "  ·  " + (f.size/1048576).toFixed(2) + " MB";
+  $("#run").disabled=false; }
+
+$("#run").addEventListener("click", analyse);
+
+async function analyse(){
+  if(!fileObj) return;
+  $("#err").classList.add("hidden"); $("#results").classList.add("hidden");
+  const btn=$("#run"); btn.disabled=true; btn.innerHTML='<span class="spinner"></span> parsing IFC…';
+  const fd=new FormData(); fd.append("file", fileObj);
+  try{
+    const r=await fetch("/analyse",{method:"POST",body:fd});
+    const d=await r.json();
+    if(!r.ok){ throw new Error(d.error||("HTTP "+r.status)); }
+    render(d);
+  }catch(e){
+    $("#err").textContent="Analysis failed — "+e.message; $("#err").classList.remove("hidden");
+  }finally{
+    btn.disabled=false; btn.textContent="Analyse model";
+  }
+}
+
+function num(v,dp=1){ return (v===null||v===undefined)?'·':(typeof v==="number"?v.toFixed(dp):v); }
+
+function esc(value){
+  return String(
+    value ?? ""
+  ).replace(
+    /[&<>"']/g,
+    character => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[character]
+  );
+}
+
+function formatPPR(value){
+  if(value === null || value === undefined || value === ""){
+    return "·";
+  }
+
+  if(Array.isArray(value)){
+    return value.length ? value.join(" → ") : "·";
+  }
+
+  return value;
+}
+
+function getPanelElements(){
+  if(activePanelId === "ALL"){
+    return allElems;
+  }
+
+  return allElems.filter(
+    element =>
+      element.panel_id === activePanelId
+  );
+}
+
+
+function getPanelConnections(){
+  if(activePanelId === "ALL"){
+    return allConns;
+  }
+
+  return allConns.filter(
+    connection =>
+      (
+        connection.panel_ids
+        || []
+      ).includes(activePanelId)
+  );
+}
+
+
+function countElementClasses(elements){
+  const counts = {};
+
+  elements.forEach(element => {
+    const className =
+      element.class
+      || "Structural_element";
+
+    counts[className] =
+      (counts[className] || 0) + 1;
+  });
+
+  return counts;
+}
+
+
+function countPanelMaterials(elements){
+  const materials = new Set();
+
+  if(activePanelId !== "ALL"){
+    const panel = allPanels.find(
+      item => item.id === activePanelId
+    );
+
+    (
+      panel?.materials
+      || []
+    ).forEach(material => {
+      if(material){
+        materials.add(material);
+      }
+    });
+  }
+
+  elements.forEach(element => {
+    if(!element.material){
+      return;
+    }
+
+    String(element.material)
+      .split(",")
+      .map(material => material.trim())
+      .filter(Boolean)
+      .forEach(material => materials.add(material));
+  });
+
+  if(
+    activePanelId === "ALL"
+    && analysisData?.steel_materials
+  ){
+    analysisData.steel_materials
+      .filter(Boolean)
+      .forEach(material => materials.add(material));
+  }
+
+  return materials.size;
+}
+
+
+function updateStats(){
+  const elements = getPanelElements();
+  const connections = getPanelConnections();
+
+  const framingClasses = new Set([
+    "Stud",
+    "Track",
+    "Joist",
+    "Nogging",
+    "Fastener",
+    "Strap"
+  ]);
+
+  const framingCount = elements.filter(
+    element =>
+      framingClasses.has(element.class)
+  ).length;
+
+  const jointCount = connections.filter(
+    connection =>
+      connection.kind === "joint"
+  ).length;
+
+  const fasteningCount = connections.filter(
+    connection =>
+      connection.kind === "fastening"
+  ).length;
+
+  const materialCount =
+    countPanelMaterials(elements);
+
+  $("#stats").innerHTML = [
+    ["elements", elements.length],
+    ["framing", framingCount],
+    ["joints", jointCount],
+    ["fastenings", fasteningCount],
+    ["materials", materialCount],
+  ].map(
+    ([label, number]) => `
+      <div class="stat">
+        <div class="n">${number}</div>
+        <div class="l">${label}</div>
+      </div>
+    `
+  ).join("");
+}
+
+
+function updateClassDistribution(){
+  const counts = countElementClasses(
+    getPanelElements()
+  );
+
+  const entries = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1]);
+
+  const maximum = Math.max(
+    1,
+    ...entries.map(([, count]) => count)
+  );
+
+  $("#countbars").innerHTML = entries.length
+    ? entries.map(
+        ([className, count]) => `
+          <div class="cb">
+            <span class="mono">
+              ${esc(className)}
+            </span>
+
+            <div class="track">
+              <div
+                class="fill"
+                style="width:${100 * count / maximum}%"
+              ></div>
+            </div>
+
+            <span class="num">
+              ${count}
+            </span>
+          </div>
+        `
+      ).join("")
+    : `
+      <div style="color:var(--faint)">
+        No classified elements in this panel.
+      </div>
+    `;
+}
+
+
+function updateElementFilters(){
+  const counts = countElementClasses(
+    getPanelElements()
+  );
+
+  const preferredOrder = [
+    "Stud",
+    "Track",
+    "Joist",
+    "Nogging",
+    "Fastener",
+    "Strap",
+    "Structural_element"
+  ];
+
+  const availableClasses = Object.keys(counts)
+    .sort((a, b) => {
+      const indexA = preferredOrder.indexOf(a);
+      const indexB = preferredOrder.indexOf(b);
+
+      if(indexA === -1 && indexB === -1){
+        return a.localeCompare(b);
+      }
+
+      if(indexA === -1){
+        return 1;
+      }
+
+      if(indexB === -1){
+        return -1;
+      }
+
+      return indexA - indexB;
+    });
+
+  if(
+    activeFilter !== "ALL"
+    && !availableClasses.includes(activeFilter)
+  ){
+    activeFilter = "ALL";
+  }
+
+  const classes = [
+    "ALL",
+    ...availableClasses
+  ];
+
+  $("#filters").innerHTML = classes.map(
+    className => {
+      const label = className === "ALL"
+        ? `All (${getPanelElements().length})`
+        : `${className} (${counts[className]})`;
+
+      return `
+        <span
+          class="chip ${
+            className === activeFilter
+              ? "active"
+              : ""
+          }"
+          data-c="${esc(className)}"
+        >
+          ${esc(label)}
+        </span>
+      `;
+    }
+  ).join("");
+
+  $("#filters")
+    .querySelectorAll(".chip")
+    .forEach(chip => {
+      chip.addEventListener(
+        "click",
+        () => {
+          $("#filters")
+            .querySelectorAll(".chip")
+            .forEach(item =>
+              item.classList.remove("active")
+            );
+
+          chip.classList.add("active");
+          activeFilter = chip.dataset.c;
+          drawElems();
+        }
+      );
+    });
+}
+
+
+function updateConnectionSummary(){
+  const connections =
+    getPanelConnections();
+
+  const jointCount = connections.filter(
+    connection =>
+      connection.kind === "joint"
+  ).length;
+
+  const fasteningCount = connections.filter(
+    connection =>
+      connection.kind === "fastening"
+  ).length;
+
+  const connectionTypes = {};
+
+  connections.forEach(connection => {
+    const type =
+      connection.type
+      || "Connection";
+
+    connectionTypes[type] =
+      (connectionTypes[type] || 0) + 1;
+  });
+
+  const orderedTypes = [
+    "Perpendicular",
+    "Crossing",
+    "Angled",
+    "Double_Angled",
+    "Lateral",
+    "Connection"
+  ].filter(
+    type => connectionTypes[type]
+  );
+
+  Object.keys(connectionTypes)
+    .filter(
+      type => !orderedTypes.includes(type)
+    )
+    .sort()
+    .forEach(
+      type => orderedTypes.push(type)
+    );
+
+  if(
+    connFilter !== "ALL"
+    && !orderedTypes.includes(connFilter)
+  ){
+    connFilter = "ALL";
+  }
+
+  $("#connCount").textContent =
+    `${jointCount} structural joints · ` +
+    `${fasteningCount} fastenings · types: ` +
+    (
+      orderedTypes
+        .map(
+          type =>
+            `${connectionTypes[type]} ${type}`
+        )
+        .join(", ")
+      || "none"
+    );
+
+  const filterOptions = [
+    [
+      "ALL",
+      `All (${connections.length})`
+    ],
+    ...orderedTypes.map(
+      type => [
+        type,
+        `${type.replaceAll("_", " ")} (${connectionTypes[type]})`
+      ]
+    )
+  ];
+
+  $("#connFilters").innerHTML =
+    filterOptions.map(
+      ([key, label]) => `
+        <span
+          class="chip ${
+            key === connFilter
+              ? "active"
+              : ""
+          }"
+          data-k="${esc(key)}"
+        >
+          ${esc(label)}
+        </span>
+      `
+    ).join("");
+
+  $("#connFilters")
+    .querySelectorAll(".chip")
+    .forEach(chip => {
+      chip.addEventListener(
+        "click",
+        () => {
+          $("#connFilters")
+            .querySelectorAll(".chip")
+            .forEach(item =>
+              item.classList.remove("active")
+            );
+
+          chip.classList.add("active");
+          connFilter = chip.dataset.k;
+          drawConns();
+        }
+      );
+    });
+}
+
+function updateOntologyNote(){
+  if(!ttlText){
+    $("#ttlNote").textContent =
+      "No ontology generated " +
+      "(model is not a steel structure).";
+
+    $("#dl").disabled = true;
+    return;
+  }
+
+  const lines = ttlText.split("\n").length;
+
+  const scopeText =
+    activePanelId === "ALL"
+      ? "Full-building ontology"
+      : "Download remains the full-building ontology";
+
+  $("#ttlNote").innerHTML = `
+    ${scopeText} ·
+    <span class="mono">
+      ${(ttlText.length / 1024).toFixed(1)} KB
+      · ${lines} lines
+    </span>.
+    Reified geometry & project nodes,
+    connections, and Crossing typing included.
+  `;
+
+  $("#dl").disabled = false;
+}
+
+
+function updatePanelDashboard(){
+  updateStats();
+  updateClassDistribution();
+  updateElementFilters();
+  updateConnectionSummary();
+  updateOntologyNote();
+
+  drawElems();
+  drawConns();
+}
+
+
+function render(d){
+  analysisData = d;
+
+  $("#schemaBadge").textContent =
+    d.schema || "unknown schema";
+
+  allPanels = d.panels || [];
+  allElems = d.elements || [];
+  allConns = d.connections || [];
+
+  activePanelId = "ALL";
+  activeFilter = "ALL";
+  connFilter = "ALL";
+
+  const verdict = $("#verdict");
+
+  verdict.classList.remove(
+    "yes",
+    "no"
+  );
+
+  verdict.classList.add(
+    d.is_steel ? "yes" : "no"
+  );
+
+  $("#vTitle").textContent =
+    d.is_steel
+      ? "Steel structure detected"
+      : "Not recognised as a steel structure";
+
+  $("#vReason").textContent =
+    d.reason;
+
+  if(d.notes && d.notes.length){
+    $("#vReason").innerHTML =
+      d.reason
+      + d.notes.map(
+          note => `
+            <br>
+            <span style="color:var(--amber)">
+              ⚠ ${esc(note)}
+            </span>
+          `
+        ).join("");
+  }
+
+  drawPanelTable();
+  updatePanelSelectionInfo();
+
+  ttlText = d.ttl;
+  updatePanelDashboard();
+
+  $("#results").classList.remove("hidden");
+
+  $("#results").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+function drawPanelTable(){
+  const tbody = $("#panelTable tbody");
+
+  if(!allPanels.length){
+    tbody.innerHTML = `
+      <tr>
+        <td
+          colspan="11"
+          style="color:var(--faint);padding:18px"
+        >
+          No explicit IFC panels were detected.
+        </td>
+      </tr>
+    `;
+
+    return;
+  }
+
+  tbody.innerHTML = allPanels.map(
+    (panel, index) => {
+      const materials =
+        Array.isArray(panel.materials)
+          ? panel.materials.join(", ")
+          : panel.materials;
+
+      const selectedClass =
+        panel.id === activePanelId
+          ? "selected"
+          : "";
+
+      const quantityClass =
+        panel.repeat_count > 1
+          ? "repeat-count"
+          : "";
+
+      const panelName =
+        panel.name
+        || panel.id
+        || "Unnamed panel";
+
+      return `
+        <tr
+          class="${selectedClass}"
+          data-panel-index="${index}"
+        >
+          <td class="mono">
+            <span class="tag">
+              ${esc(panel.group_id || "·")}
+            </span>
+          </td>
+
+          <td class="mono ${quantityClass}">
+            ${panel.repeat_count || 1}
+          </td>
+
+          <td title="${esc(panelName)}">
+            ${esc(panelName)}
+          </td>
+
+          <td
+            class="mono"
+            title="${esc(panel.id)}"
+          >
+            ${esc(panel.id.slice(0, 18))}
+          </td>
+
+          <td class="mono">
+            ${esc(panel.storey || "·")}
+          </td>
+
+          <td class="mono">
+            ${num(panel.x, 0)}
+          </td>
+
+          <td class="mono">
+            ${num(panel.y, 0)}
+          </td>
+
+          <td class="mono">
+            ${num(panel.z, 0)}
+          </td>
+
+          <td title="${esc(materials || "")}">
+            ${esc(materials || "·")}
+          </td>
+
+          <td class="mono">
+            ${panel.element_count || 0}
+          </td>
+
+          <td class="mono">
+            ${panel.connection_count || 0}
+          </td>
+        </tr>
+      `;
+    }
+  ).join("");
+
+  tbody.querySelectorAll(
+    "tr[data-panel-index]"
+  ).forEach(row => {
+    row.addEventListener(
+      "click",
+      () => {
+        const index = Number(
+          row.dataset.panelIndex
+        );
+
+        const panel = allPanels[index];
+
+        if(panel){
+          selectPanel(panel.id);
+        }
+      }
+    );
+  });
+}
+
+
+function selectPanel(panelId){
+  activePanelId = panelId;
+
+  // Start every selected panel in an unfiltered view.
+  activeFilter = "ALL";
+  connFilter = "ALL";
+
+  drawPanelTable();
+  updatePanelSelectionInfo();
+  updatePanelDashboard();
+}
+
+function updatePanelSelectionInfo(){
+  const totalPanels =
+    allPanels.length;
+
+  if(activePanelId === "ALL"){
+    $("#panelPosition").textContent =
+      `All / ${totalPanels}`;
+
+    $("#selectedPanelInfo").textContent =
+      `Showing the complete building · ` +
+      `${totalPanels} panels`;
+
+    return;
+  }
+
+  const selectedIndex =
+    allPanels.findIndex(
+      panel =>
+        panel.id === activePanelId
+    );
+
+  if(selectedIndex === -1){
+    $("#panelPosition").textContent =
+      `— / ${totalPanels}`;
+
+    $("#selectedPanelInfo").textContent =
+      "Panel information not available";
+
+    return;
+  }
+
+  const panel =
+    allPanels[selectedIndex];
+
+  const materials =
+    Array.isArray(panel.materials)
+      ? panel.materials.join(", ")
+      : panel.materials;
+
+  const panelName =
+    panel.name
+    || panel.id
+    || "Unnamed panel";
+
+  const repetitionText =
+    panel.repeat_count > 1
+      ? `Repeated design ${panel.group_id} · ` +
+        `${panel.repeat_count} equal panels`
+      : `Unique design ${panel.group_id}`;
+
+  $("#panelPosition").textContent =
+    `${selectedIndex + 1}/${totalPanels}`;
+
+  $("#selectedPanelInfo").innerHTML = `
+    <span class="mono">
+      ${esc(panelName)}
+    </span>
+    · ${esc(repetitionText)}
+    · ${panel.element_count || 0} elements
+    · ${panel.connection_count || 0} connections
+    · Location:
+      (${num(panel.x, 0)},
+       ${num(panel.y, 0)},
+       ${num(panel.z, 0)})
+    · ${esc(materials || "material not defined")}
+  `;
+}
+
+$("#showAllPanels").addEventListener(
+  "click",
+  () => {
+    selectPanel("ALL");
+  }
+);
+
+function drawElems(){
+  const rows = allElems.filter(
+    element => {
+      const matchesPanel =
+        activePanelId === "ALL"
+        || element.panel_id === activePanelId;
+
+      const matchesClass =
+        activeFilter === "ALL"
+        || element.class === activeFilter;
+
+      return matchesPanel && matchesClass;
+    }
+  );
+
+  $("#elemTable tbody").innerHTML = rows.map(e => `
+    <tr>
+      <td>
+        <span class="tag ${e.class}">
+          ${e.class}
+        </span>
+      </td>
+
+      <td>${e.name || "·"}</td>
+
+      <td class="mono" style="color:var(--faint)">
+        ${(e.ifc_type || "").replace("Ifc", "")}
+      </td>
+
+      <td class="mono">${num(e.width)}</td>
+      <td class="mono">${num(e.height)}</td>
+      <td class="mono">${num(e.thickness, 2)}</td>
+      <td class="mono">${num(e.length, 0)}</td>
+
+      <td class="mono" style="color:var(--muted)">
+        ${e.storey || "·"}
+      </td>
+    </tr>
+  `).join("") || `
+    <tr>
+      <td colspan="8" style="color:var(--faint);padding:18px">
+        No elements assigned to this panel.
+      </td>
+    </tr>
+  `;
+}
+
+function drawConns(){
+  const rows = allConns.filter(
+    connection => {
+      const matchesPanel =
+        activePanelId === "ALL"
+        || (
+          connection.panel_ids
+          || []
+        ).includes(
+          activePanelId
+        );
+
+      const matchesType =
+        connFilter === "ALL"
+        || (
+          connection.type
+          || "Connection"
+        ) === connFilter;
+
+      return (
+        matchesPanel
+        && matchesType
+      );
+    }
+  );
+
+  $("#connTable tbody").innerHTML = rows.map(c => `
+    <tr>
+      <td>
+        <span class="tag ${c.type}">
+          ${c.type}
+        </span>
+      </td>
+
+      <td class="mono">
+        ${formatPPR(c.process)}
+      </td>
+
+      <td class="mono">
+        ${formatPPR(c.resource)}
+      </td>
+
+      <td class="mono">
+        ${c.a.slice(0,18)}
+      </td>
+
+      <td class="mono">
+        ${c.b.slice(0,18)}
+      </td>
+
+      <td class="mono">
+        ${num(c.gap)}
+      </td>
+
+      <td class="mono">
+        ${num(c.overlapZ)}
+      </td>
+
+      <td class="mono">
+        ${num(c.contactX,0)},
+        ${num(c.contactY,0)},
+        ${num(c.contactZ,0)}
+      </td>
+    </tr>
+  `).join("")
+  || `
+    <tr>
+      <td colspan="8" style="color:var(--faint);padding:18px">
+        none in this view
+      </td>
+    </tr>
+  `;
+}
+
+$("#dl").addEventListener("click",()=>{
+  if(!ttlText) return;
+  const blob=new Blob([ttlText],{type:"text/turtle"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=(fileObj?fileObj.name.replace(/\.[^.]+$/,''):"model")+"_ontology.ttl";
+  a.click(); URL.revokeObjectURL(a.href);
+});
+</script>
+</body>
+</html>

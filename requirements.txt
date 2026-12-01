@@ -17,3 +17,4 @@ nest_asyncio2
 rdflib==7.0.0
 ifcpatch
 streamlit-echarts
+flask

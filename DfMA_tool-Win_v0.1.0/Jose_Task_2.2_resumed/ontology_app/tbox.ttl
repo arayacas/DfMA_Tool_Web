@@ -1,0 +1,522 @@
+@prefix : <http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xml: <http://www.w3.org/XML/1998/namespace> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@base <http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#> .
+
+<http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology> rdf:type owl:Ontology ;
+                                                                   owl:versionInfo "corrected: reified attributes, property-type fixes, disjointness, SWRL" .
+
+#################################################################
+#    Annotation properties
+#################################################################
+
+###  http://swrl.stanford.edu/ontologies/3.3/swrla.owl#isRuleEnabled
+<http://swrl.stanford.edu/ontologies/3.3/swrla.owl#isRuleEnabled> rdf:type owl:AnnotationProperty .
+
+
+#################################################################
+#    Object Properties
+#################################################################
+
+###  http://webprotege.stanford.edu/RkbhOGMHuz3tCcBIQmbPVt
+<http://webprotege.stanford.edu/RkbhOGMHuz3tCcBIQmbPVt> rdf:type owl:ObjectProperty ;
+                                                        rdfs:subPropertyOf owl:topObjectProperty ;
+                                                        rdfs:domain :Operation ;
+                                                        rdfs:range :Resource ;
+                                                        rdfs:label "requiresResource" .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#connectsElement
+:connectsElement rdf:type owl:ObjectProperty ;
+                 owl:inverseOf :hasIntersection ;
+                 rdfs:domain :Connection ;
+                 rdfs:range :Structural_element .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasAttribute
+:hasAttribute rdf:type owl:ObjectProperty ;
+              rdfs:domain :Structural_element ;
+              rdfs:range :Attribute .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasGeometricInformation
+:hasGeometricInformation rdf:type owl:ObjectProperty ;
+                         rdfs:domain :Structural_element ;
+                         rdfs:range :Geometric_Information .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasIntersection
+:hasIntersection rdf:type owl:ObjectProperty ;
+                 rdfs:domain :Structural_element ;
+                 rdfs:range :Connection .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasProjectInformation
+:hasProjectInformation rdf:type owl:ObjectProperty ;
+                       rdfs:domain :Structural_element ;
+                       rdfs:range :Project_information .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#requiresOperation
+:requiresOperation rdf:type owl:ObjectProperty ;
+                   rdfs:domain :Connection ;
+                   rdfs:range :Operation .
+
+
+#################################################################
+#    Data properties
+#################################################################
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasAngleXY
+:hasAngleXY rdf:type owl:DatatypeProperty ;
+            rdfs:domain :Geometric_Information ;
+            rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasAxesClose
+:hasAxesClose rdf:type owl:DatatypeProperty ;
+              rdfs:domain :Connection ;
+              rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasConnectionAngleDeg
+:hasConnectionAngleDeg rdf:type owl:DatatypeProperty ;
+                       rdfs:domain :Connection ;
+                       rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasContactX
+:hasContactX rdf:type owl:DatatypeProperty ;
+             rdfs:domain :Connection ;
+             rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasContactY
+:hasContactY rdf:type owl:DatatypeProperty ;
+             rdfs:domain :Connection ;
+             rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasContactZ
+:hasContactZ rdf:type owl:DatatypeProperty ;
+             rdfs:domain :Connection ;
+             rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasGapDistance
+:hasGapDistance rdf:type owl:DatatypeProperty ;
+                rdfs:domain :Connection ;
+                rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasHeight
+:hasHeight rdf:type owl:DatatypeProperty ;
+           rdfs:domain :Geometric_Information ;
+           rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasLength
+:hasLength rdf:type owl:DatatypeProperty ;
+           rdfs:domain :Geometric_Information ;
+           rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasLengthToWidthRatio
+:hasLengthToWidthRatio rdf:type owl:DatatypeProperty ;
+                       rdfs:domain :Geometric_Information ;
+                       rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasName
+:hasName rdf:type owl:DatatypeProperty ;
+         rdfs:domain :Project_information ;
+         rdfs:range xsd:string .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasNetCrossSectionalArea
+:hasNetCrossSectionalArea rdf:type owl:DatatypeProperty ;
+                          rdfs:domain :Geometric_Information ;
+                          rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasNumberofConnection
+:hasNumberofConnection rdf:type owl:DatatypeProperty ;
+                       rdfs:domain :Connection ;
+                       rdfs:range xsd:integer .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasOverlapX
+:hasOverlapX rdf:type owl:DatatypeProperty ;
+             rdfs:domain :Connection ;
+             rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasOverlapY
+:hasOverlapY rdf:type owl:DatatypeProperty ;
+             rdfs:domain :Connection ;
+             rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasOverlapZ
+:hasOverlapZ rdf:type owl:DatatypeProperty ;
+             rdfs:domain :Connection ;
+             rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasStorey
+:hasStorey rdf:type owl:DatatypeProperty ;
+           rdfs:domain :Project_information ;
+           rdfs:range xsd:string .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasTag
+:hasTag rdf:type owl:DatatypeProperty ;
+        rdfs:domain :Project_information ;
+        rdfs:range xsd:string .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasThickness
+:hasThickness rdf:type owl:DatatypeProperty ;
+              rdfs:domain :Geometric_Information ;
+              rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasWidth
+:hasWidth rdf:type owl:DatatypeProperty ;
+          rdfs:domain :Geometric_Information ;
+          rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasX
+:hasX rdf:type owl:DatatypeProperty ;
+      rdfs:domain :Geometric_Information ;
+      rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasY
+:hasY rdf:type owl:DatatypeProperty ;
+      rdfs:domain :Geometric_Information ;
+      rdfs:range xsd:float .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#hasZ
+:hasZ rdf:type owl:DatatypeProperty ;
+      rdfs:domain :Geometric_Information ;
+      rdfs:range xsd:float .
+
+
+#################################################################
+#    Classes
+#################################################################
+
+###  http://webprotege.stanford.edu/R3Ur7mlrn2KZSEJYclCBNW
+<http://webprotege.stanford.edu/R3Ur7mlrn2KZSEJYclCBNW> rdf:type owl:Class ;
+                                                        rdfs:subClassOf <http://webprotege.stanford.edu/RCBN6rq2jjiGhYBpYlQ6jO8> ;
+                                                        rdfs:label "Welding_gun" .
+
+
+###  http://webprotege.stanford.edu/R7LNWON19hK5rcq7zo1SDRz
+<http://webprotege.stanford.edu/R7LNWON19hK5rcq7zo1SDRz> rdf:type owl:Class ;
+                                                         rdfs:subClassOf :Operation ,
+                                                                         [ rdf:type owl:Restriction ;
+                                                                           owl:onProperty <http://webprotege.stanford.edu/RkbhOGMHuz3tCcBIQmbPVt> ;
+                                                                           owl:someValuesFrom <http://webprotege.stanford.edu/RDokwKTiPLcW3OLZvoJ6gfI>
+                                                                         ] ;
+                                                         rdfs:label "Fastening" .
+
+
+###  http://webprotege.stanford.edu/R7OT1szixxpkoIRvfnFVgKp
+<http://webprotege.stanford.edu/R7OT1szixxpkoIRvfnFVgKp> rdf:type owl:Class ;
+                                                         rdfs:subClassOf :Operation ,
+                                                                         [ rdf:type owl:Restriction ;
+                                                                           owl:onProperty <http://webprotege.stanford.edu/RkbhOGMHuz3tCcBIQmbPVt> ;
+                                                                           owl:someValuesFrom <http://webprotege.stanford.edu/R3Ur7mlrn2KZSEJYclCBNW>
+                                                                         ] ;
+                                                         rdfs:label "Welding" .
+
+
+###  http://webprotege.stanford.edu/R7P1NaoIEsengd5f70LFjrE
+<http://webprotege.stanford.edu/R7P1NaoIEsengd5f70LFjrE> rdf:type owl:Class ;
+                                                         rdfs:subClassOf :Operation ,
+                                                                         [ rdf:type owl:Restriction ;
+                                                                           owl:onProperty <http://webprotege.stanford.edu/RkbhOGMHuz3tCcBIQmbPVt> ;
+                                                                           owl:someValuesFrom <http://webprotege.stanford.edu/RBvSLooVN1JOIfjbRCqKd1R>
+                                                                         ] ;
+                                                         rdfs:label "Bolting" .
+
+
+###  http://webprotege.stanford.edu/R9CDcXX1y7Fokvmx9yRUSpz
+<http://webprotege.stanford.edu/R9CDcXX1y7Fokvmx9yRUSpz> rdf:type owl:Class ;
+                                                         rdfs:subClassOf <http://webprotege.stanford.edu/RCBN6rq2jjiGhYBpYlQ6jO8> ;
+                                                         rdfs:label "Milling_tool" .
+
+
+###  http://webprotege.stanford.edu/RBM7AJOIrdwQTcORVNYjGNV
+<http://webprotege.stanford.edu/RBM7AJOIrdwQTcORVNYjGNV> rdf:type owl:Class ;
+                                                         rdfs:subClassOf :Operation ,
+                                                                         [ rdf:type owl:Restriction ;
+                                                                           owl:onProperty <http://webprotege.stanford.edu/RkbhOGMHuz3tCcBIQmbPVt> ;
+                                                                           owl:someValuesFrom <http://webprotege.stanford.edu/RCMqa6LBPhDsiWslh25ZcUs>
+                                                                         ] ;
+                                                         rdfs:label "Cutting" .
+
+
+###  http://webprotege.stanford.edu/RBvSLooVN1JOIfjbRCqKd1R
+<http://webprotege.stanford.edu/RBvSLooVN1JOIfjbRCqKd1R> rdf:type owl:Class ;
+                                                         rdfs:subClassOf <http://webprotege.stanford.edu/RCBN6rq2jjiGhYBpYlQ6jO8> ;
+                                                         rdfs:label "Torque_wrench" .
+
+
+###  http://webprotege.stanford.edu/RC2CcluCDT8QT30OrhH3x8J
+<http://webprotege.stanford.edu/RC2CcluCDT8QT30OrhH3x8J> rdf:type owl:Class ;
+                                                         rdfs:subClassOf :Operation ,
+                                                                         [ rdf:type owl:Restriction ;
+                                                                           owl:onProperty <http://webprotege.stanford.edu/RkbhOGMHuz3tCcBIQmbPVt> ;
+                                                                           owl:someValuesFrom <http://webprotege.stanford.edu/R9CDcXX1y7Fokvmx9yRUSpz>
+                                                                         ] ;
+                                                         rdfs:label "Milling" .
+
+
+###  http://webprotege.stanford.edu/RCBN6rq2jjiGhYBpYlQ6jO8
+<http://webprotege.stanford.edu/RCBN6rq2jjiGhYBpYlQ6jO8> rdf:type owl:Class ;
+                                                         rdfs:subClassOf :Resource ;
+                                                         rdfs:label "Robot" .
+
+
+###  http://webprotege.stanford.edu/RCMqa6LBPhDsiWslh25ZcUs
+<http://webprotege.stanford.edu/RCMqa6LBPhDsiWslh25ZcUs> rdf:type owl:Class ;
+                                                         rdfs:subClassOf <http://webprotege.stanford.edu/RCBN6rq2jjiGhYBpYlQ6jO8> ;
+                                                         rdfs:label "Cutter" .
+
+
+###  http://webprotege.stanford.edu/RCPhgnnd9fIEcRjVz1a68oh
+<http://webprotege.stanford.edu/RCPhgnnd9fIEcRjVz1a68oh> rdf:type owl:Class ;
+                                                         rdfs:subClassOf :Operation ,
+                                                                         [ rdf:type owl:Restriction ;
+                                                                           owl:onProperty <http://webprotege.stanford.edu/RkbhOGMHuz3tCcBIQmbPVt> ;
+                                                                           owl:someValuesFrom <http://webprotege.stanford.edu/Rg4dD1KFbLShzzVTEZmqEs>
+                                                                         ] ;
+                                                         rdfs:label "Drilling" .
+
+
+###  http://webprotege.stanford.edu/RDokwKTiPLcW3OLZvoJ6gfI
+<http://webprotege.stanford.edu/RDokwKTiPLcW3OLZvoJ6gfI> rdf:type owl:Class ;
+                                                         rdfs:subClassOf <http://webprotege.stanford.edu/RCBN6rq2jjiGhYBpYlQ6jO8> ;
+                                                         rdfs:label "Screwdriver" .
+
+
+###  http://webprotege.stanford.edu/Rg4dD1KFbLShzzVTEZmqEs
+<http://webprotege.stanford.edu/Rg4dD1KFbLShzzVTEZmqEs> rdf:type owl:Class ;
+                                                        rdfs:subClassOf <http://webprotege.stanford.edu/RCBN6rq2jjiGhYBpYlQ6jO8> ;
+                                                        rdfs:label "Electric_driller" .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Angled
+:Angled rdf:type owl:Class ;
+        rdfs:subClassOf :Connection ,
+                        [ rdf:type owl:Restriction ;
+                          owl:onProperty :requiresOperation ;
+                          owl:someValuesFrom <http://webprotege.stanford.edu/R7LNWON19hK5rcq7zo1SDRz>
+                        ] ,
+                        [ rdf:type owl:Restriction ;
+                          owl:onProperty :requiresOperation ;
+                          owl:someValuesFrom <http://webprotege.stanford.edu/R7OT1szixxpkoIRvfnFVgKp>
+                        ] ,
+                        [ rdf:type owl:Restriction ;
+                          owl:onProperty :requiresOperation ;
+                          owl:someValuesFrom <http://webprotege.stanford.edu/RCPhgnnd9fIEcRjVz1a68oh>
+                        ] .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Attribute
+:Attribute rdf:type owl:Class ;
+           rdfs:subClassOf :Product .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Building_element
+:Building_element rdf:type owl:Class ;
+                  rdfs:subClassOf :Product .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Connection
+:Connection rdf:type owl:Class ;
+            rdfs:subClassOf :Attribute ,
+                            [ rdf:type owl:Restriction ;
+                              owl:onProperty :connectsElement ;
+                              owl:qualifiedCardinality "2"^^xsd:nonNegativeInteger ;
+                              owl:onClass :Structural_element
+                            ] .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Crossing
+:Crossing rdf:type owl:Class ;
+          rdfs:subClassOf :Connection ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :requiresOperation ;
+                            owl:someValuesFrom <http://webprotege.stanford.edu/R7LNWON19hK5rcq7zo1SDRz>
+                          ] ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :requiresOperation ;
+                            owl:someValuesFrom <http://webprotege.stanford.edu/RCPhgnnd9fIEcRjVz1a68oh>
+                          ] .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Double_Angled
+:Double_Angled rdf:type owl:Class ;
+               rdfs:subClassOf :Connection ,
+                               [ rdf:type owl:Restriction ;
+                                 owl:onProperty :requiresOperation ;
+                                 owl:someValuesFrom <http://webprotege.stanford.edu/R7LNWON19hK5rcq7zo1SDRz>
+                               ] ,
+                               [ rdf:type owl:Restriction ;
+                                 owl:onProperty :requiresOperation ;
+                                 owl:someValuesFrom <http://webprotege.stanford.edu/R7OT1szixxpkoIRvfnFVgKp>
+                               ] ,
+                               [ rdf:type owl:Restriction ;
+                                 owl:onProperty :requiresOperation ;
+                                 owl:someValuesFrom <http://webprotege.stanford.edu/RCPhgnnd9fIEcRjVz1a68oh>
+                               ] .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Fastener
+:Fastener rdf:type owl:Class ;
+          rdfs:subClassOf :Structural_element .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Floor
+:Floor rdf:type owl:Class ;
+       rdfs:subClassOf :Building_element .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Geometric_Information
+:Geometric_Information rdf:type owl:Class ;
+                       rdfs:subClassOf :Attribute .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Joist
+:Joist rdf:type owl:Class ;
+       rdfs:subClassOf :Structural_element .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Lateral
+:Lateral rdf:type owl:Class ;
+         rdfs:subClassOf :Connection ,
+                         [ rdf:type owl:Restriction ;
+                           owl:onProperty :requiresOperation ;
+                           owl:someValuesFrom <http://webprotege.stanford.edu/R7LNWON19hK5rcq7zo1SDRz>
+                         ] ,
+                         [ rdf:type owl:Restriction ;
+                           owl:onProperty :requiresOperation ;
+                           owl:someValuesFrom <http://webprotege.stanford.edu/RCPhgnnd9fIEcRjVz1a68oh>
+                         ] .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Nogging
+:Nogging rdf:type owl:Class ;
+         rdfs:subClassOf :Structural_element .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Operation
+:Operation rdf:type owl:Class ;
+           rdfs:subClassOf :Process .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Perpendicular
+:Perpendicular rdf:type owl:Class ;
+               rdfs:subClassOf :Connection ,
+                               [ rdf:type owl:Restriction ;
+                                 owl:onProperty :requiresOperation ;
+                                 owl:someValuesFrom <http://webprotege.stanford.edu/R7LNWON19hK5rcq7zo1SDRz>
+                               ] ,
+                               [ rdf:type owl:Restriction ;
+                                 owl:onProperty :requiresOperation ;
+                                 owl:someValuesFrom <http://webprotege.stanford.edu/RCPhgnnd9fIEcRjVz1a68oh>
+                               ] .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Process
+:Process rdf:type owl:Class .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Product
+:Product rdf:type owl:Class .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Project_information
+:Project_information rdf:type owl:Class ;
+                     rdfs:subClassOf :Attribute .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Resource
+:Resource rdf:type owl:Class .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Roof
+:Roof rdf:type owl:Class ;
+      rdfs:subClassOf :Building_element .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Structural_element
+:Structural_element rdf:type owl:Class ;
+                    rdfs:subClassOf :Product .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Stud
+:Stud rdf:type owl:Class ;
+      rdfs:subClassOf :Structural_element .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Track
+:Track rdf:type owl:Class ;
+       rdfs:subClassOf :Structural_element .
+
+
+###  http://www.semanticweb.org/mmari/ontologies/2026/0/BIM_Ontology#Wall
+:Wall rdf:type owl:Class ;
+      rdfs:subClassOf :Building_element .
+
+
+#################################################################
+#    General axioms
+#################################################################
+
+[ rdf:type owl:AllDisjointClasses ;
+  owl:members ( :Angled
+                :Crossing
+                :Double_Angled
+                :Lateral
+                :Perpendicular
+              )
+] .
+
+
+[ rdf:type owl:AllDisjointClasses ;
+  owl:members ( :Fastener
+                :Joist
+                :Nogging
+                :Stud
+                :Track
+              )
+] .
+
+
+[ rdf:type owl:AllDisjointClasses ;
+  owl:members ( :Geometric_Information
+                :Project_information
+                :Structural_element
+              )
+] .
+
+
+[ rdf:type owl:AllDisjointClasses ;
+  owl:members ( :Process
+                :Product
+                :Resource
+              )
+] .
+
+
+###  Generated by the OWL API (version 4.5.29.2024-05-13T12:11:03Z) https://github.com/owlcs/owlapi
