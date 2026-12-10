@@ -368,7 +368,7 @@ def check_track_continuity(elements, tolerance_m=0.02):
                     "Actual Track Length": round(item["dx"], 3),
                     "Full Panel Length": round(panel_length, 3),
                     "Gap Deficit": round(panel_length - item["dx"], 3),
-                    "Status": "✅ Pass" if is_valid else "❌ Fail"
+                    "Status": "Pass" if is_valid else "Fail"
                 })
 
     # 3. FORMAT THE REPORT
@@ -694,7 +694,7 @@ def check_hole_sizes(elements, allowed_sizes_m=[0.014, 0.034], tolerance_m=0.002
                                 "Host Type": "Track" if "Track" in element.Name else "Stud", 
                                 "Element ID": element.GlobalId,
                                 "Diameter (mm)": round(hole_diameter * 1000, 2), 
-                                "Status": "✅ Pass" if is_valid else "❌ Fail"
+                                "Status": "Pass" if is_valid else "Fail"
                             })
                                     
         except Exception:
@@ -703,7 +703,7 @@ def check_hole_sizes(elements, allowed_sizes_m=[0.014, 0.034], tolerance_m=0.002
     passed = (invalid_holes_count == 0)
     
     if passed:
-        message = f"Passed: All {total_holes} holes perfectly match allowed sizes."
+        message = f"Passed: {total_holes} holes match allowed sizes."
     else:
         message = f"Failed: Found {invalid_holes_count} out of {total_holes} hole(s) with non-standard dimensions. Make sure you have correctly entered your expected hole sizes and tolerance in the hole size design parameters. If you think this is a mistake, you can mark the hole member as a CustomHole to stop tracking it (A warning will be displayed instead)."
 
@@ -738,14 +738,30 @@ def check_stud_spacing(elements, target_spacings_mms="600, 100", tolerance_mm=10
     Dynamically adjusts to the IFC file's native length units.
     """
     if not elements:
-        return {"passed": True, "message": "No elements provided.", "violating_elements": [], "spacing_details": []}
+        return {
+            "passed": True,
+            "has_warning": True,
+            "message": "Warning: No elements provided for stud spacing analysis.",
+            "violating_elements": [],
+            "spacing_details": []
+        }
+
+    # --- 0. MANUAL OVERRIDE CHECK ---
+    if tolerance_mm < 0:
+        return {
+            "passed": True,
+            "has_warning": True,
+            "message": "Overridden: Stud spacing constraint bypassed (negative tolerance provided).",
+            "violating_elements": [],
+            "spacing_details": []
+        }
 
     # --- 1. STRING PARSER (Like the Holes Rule) ---
     if isinstance(target_spacings_mms, str):
         try:
             allowed_spacings = [float(x.strip()) for x in target_spacings_mms.split(",")]
         except ValueError:
-            allowed_spacings = [600.0] 
+            allowed_spacings = [600.0]
     elif not isinstance(target_spacings_mms, list):
         allowed_spacings = [float(target_spacings_mms)]
     else:
@@ -754,17 +770,23 @@ def check_stud_spacing(elements, target_spacings_mms="600, 100", tolerance_mm=10
     # --- 2. DYNAMIC UNIT CONVERSION ---
     try:
         model = elements[0].file
-        length_unit = [u for u in model.by_type("IfcUnitAssignment")[0].Units if u.is_a("IfcSIUnit") and u.UnitType == "LENGTHUNIT"][0]
-        if length_unit.Prefix == "MILLI": to_mm_factor = 1.0
-        elif length_unit.Prefix == "CENTI": to_mm_factor = 10.0
-        else: to_mm_factor = 1000.0
+        length_unit = [
+            u for u in model.by_type("IfcUnitAssignment")[0].Units
+            if u.is_a("IfcSIUnit") and u.UnitType == "LENGTHUNIT"
+        ][0]
+        if length_unit.Prefix == "MILLI":
+            to_mm_factor = 1.0
+        elif length_unit.Prefix == "CENTI":
+            to_mm_factor = 10.0
+        else:
+            to_mm_factor = 1000.0
     except Exception:
         to_mm_factor = 1000.0
 
     # --- 3. FILTER & MEASURE ---
     studs = [e for e in elements if e.Name and "stud" in e.Name.lower()]
     stud_data = []
-    
+
     for s in studs:
         try:
             raw_x = s.ObjectPlacement.RelativePlacement.Location.Coordinates[0]
@@ -772,55 +794,96 @@ def check_stud_spacing(elements, target_spacings_mms="600, 100", tolerance_mm=10
             stud_data.append((x_coord_mm, s))
         except Exception:
             continue
-            
+
     stud_data.sort(key=lambda x: x[0])
-    
+
     violating_elements = []
-    spacing_details = [] 
+    spacing_details = []
     checked_count = len(stud_data)
-    
+    skipped_studs = len(studs) - checked_count
+
     if checked_count < 2:
-        return {"passed": True, "message": f"Warning: Only {checked_count} stud(s) found.", "violating_elements": [], "spacing_details": []}
-    
+        if len(studs) < 2:
+            sample_names = list({e.Name for e in elements if getattr(e, "Name", None)})[:3]
+            samples_str = f" (Detected element names include: {', '.join(sample_names)})" if sample_names else ""
+            warning_msg = (
+                f"Warning: Only {len(studs)} stud(s) detected out of {len(elements)} structural elements{samples_str}. "
+                f"This IFC file requires correction so studs are recognized consistently:\n"
+                f"1. Include the word 'Stud' in the element/family Name in your BIM authoring tool "
+                f"(e.g., rename '600S200-43' to 'Stud_600S200-43' in Revit, Vertex BD, or Tekla).\n"
+                f"2. Export each vertical stud as an individual structural IFC entity (IfcMember, IfcColumn, or IfcBeam) "
+                f"rather than merging the panel into a single solid or using IfcBuildingElementProxy.\n"
+                f"3. Ensure each stud retains its own IfcLocalPlacement origin along the panel's X-axis."
+            )
+        else:
+            warning_msg = (
+                f"Warning: Found {len(studs)} elements named 'Stud', but only {checked_count} had readable "
+                f"IfcLocalPlacement coordinates. Check your BIM export settings so each stud exports with a valid "
+                f"ObjectPlacement location."
+            )
+
+        return {
+            "passed": True,
+            "has_warning": True,
+            "message": warning_msg,
+            "violating_elements": [],
+            "spacing_details": []
+        }
+
     # --- 4. MULTI-TARGET EVALUATION ---
     for i in range(len(stud_data) - 1):
         x1 = stud_data[i][0]
-        x2 = stud_data[i+1][0]
+        x2 = stud_data[i + 1][0]
         actual_spacing = abs(x2 - x1)
-        
+
         is_valid = False
         matched_target = None
-        
-        # Check against every allowed size in the list
+
         for target in allowed_spacings:
             if abs(actual_spacing - target) <= tolerance_mm:
                 is_valid = True
                 matched_target = target
                 break
-        
+
         if not is_valid:
             violating_elements.append(stud_data[i][1])
-            violating_elements.append(stud_data[i+1][1])
-            
+            violating_elements.append(stud_data[i + 1][1])
+
         spacing_details.append({
             "Left Stud ID": stud_data[i][1].GlobalId,
-            "Right Stud ID": stud_data[i+1][1].GlobalId,
+            "Right Stud ID": stud_data[i + 1][1].GlobalId,
             "Actual Gap (mm)": round(actual_spacing, 2),
             "Target Gap (mm)": matched_target if is_valid else str(allowed_spacings),
-            "Status": "✅ Pass" if is_valid else "❌ Fail"
+            "Status": "Pass" if is_valid else "Fail"
         })
-            
+
     violators_unique = list(set(violating_elements))
     passed = len(violators_unique) == 0
-    
-    message = f"Passed: All {checked_count} studs match allowed spacing gaps." if passed else f"Failed: Irregular gaps found between {len(violators_unique)} studs!. Make sure you have entered the correct stud spacing and tolerance in the design paramaters section. Otherwise this panel has irregular spacing between studs, consider checking your panel in Revit or Equivalent Software. If you think this is a mistake, give the Stud tolerance any negative value to override this constraint."
-        
+    has_warning = skipped_studs > 0
+
+    if passed and not has_warning:
+        message = f"Passed: All {checked_count} studs match allowed spacing gaps."
+    elif passed and has_warning:
+        message = (
+            f"Warning: Checked {checked_count} studs and all measured gaps passed, but {skipped_studs} stud(s) "
+            f"could not be read due to missing IfcLocalPlacement coordinates. Review the IFC export settings."
+        )
+    else:
+        message = (
+            f"Failed: Irregular gaps found between {len(violators_unique)} studs! "
+            f"Make sure you have entered the correct stud spacing and tolerance in the design parameters section. "
+            f"Otherwise this panel has irregular spacing between studs—consider checking your panel in Revit or equivalent software. "
+            f"If you think this is a mistake, give the Stud tolerance any negative value to override this constraint."
+        )
+
     return {
         "passed": passed,
+        "has_warning": has_warning,
         "message": message,
         "violating_elements": violators_unique,
         "spacing_details": spacing_details
     }
+
 def check_joist_uniformity(elements, tolerance_mm=5.0):
     """
     Rule 6 (DfM): Uniform Joist Depth
@@ -874,7 +937,7 @@ def check_joist_uniformity(elements, tolerance_mm=5.0):
             "Actual Depth (mm)": round(depth, 2),
             "Median Panel Depth (mm)": round(baseline_depth, 2),
             "Variance (mm)": round(abs(depth - baseline_depth), 2),
-            "Status": "✅ Pass" if is_valid else "❌ Fail"
+            "Status": "Pass" if is_valid else "Fail"
         })
             
     passed = len(violating_elements) == 0
@@ -937,7 +1000,7 @@ def check_part_max_dimensions(elements, max_length_mm=1000.0, max_height_mm=1000
                 "Length (mm)": round(actual_length, 2),
                 "Height (mm)": round(actual_height, 2),
                 "Depth (mm)": round(actual_depth, 2),
-                "Status": "✅ Pass" if is_valid else "❌ Fail"
+                "Status": "Pass" if is_valid else "Fail"
             })
                 
         except Exception:
@@ -1022,7 +1085,7 @@ def check_center_of_gravity(elements, tolerance_mm=250.0):
         {"Metric": "Estimated CoG (X,Y,Z)", "Value": f"{cog_m[0]:.2f}, {cog_m[1]:.2f}, {cog_m[2]:.2f}"},
         {"Metric": "Offset Distance (mm)", "Value": str(round(offset_mm, 2))},
         {"Metric": "Tolerance Limit (mm)", "Value": str(tolerance_mm)},
-        {"Metric": "Status", "Value": "✅ Pass" if passed else "❌ Fail"}
+        {"Metric": "Status", "Value": "Pass" if passed else "Fail"}
     ]
 
     return {
@@ -1095,7 +1158,7 @@ def check_slanted_beam_angle(elements, max_angle_degrees=45.0, tolerance=2.0):
                     "Type": element.Name if element.Name else "Beam",
                     "Calculated Pitch (°)": round(angle_deg, 1),
                     "Maximum Allowed (°)": max_angle_degrees,
-                    "Status": "✅ Pass" if is_valid else "❌ Fail"
+                    "Status": "Pass" if is_valid else "Fail"
                 })
 
         except Exception:
@@ -1126,15 +1189,15 @@ def check_slanted_beam_angle(elements, max_angle_degrees=45.0, tolerance=2.0):
 def check_total_assembly_payload(elements, max_payload_kg=100.0, density_kg_m3=7850, analytical_area_m2=0.000357):
     """
     Rule X (DfMA): Total Assembly Payload
-    Calculates the cumulative weight of the entire panel. 
-    Excludes elements that triggered the 'Analytical Override' from the final pass/fail 
-    logic, but flags their estimated weight to the user for manual review.
+    Calculates the cumulative weight of the entire panel.
+    Includes elements that triggered the 'Analytical Override' in the final pass/fail
+    logic (verified + estimated), while flagging the estimated portion for manual review.
     """
     settings = ifcopenshell.geom.settings()
     settings.set(settings.USE_WORLD_COORDS, True)
     
-    total_weight_kg = 0.0
-    total_analytical_weight_kg = 0.0  # New tracker for override members
+    verified_weight_kg = 0.0
+    total_analytical_weight_kg = 0.0  # Tracker for override members
     payload_details = []
     
     for element in elements:
@@ -1175,7 +1238,7 @@ def check_total_assembly_payload(elements, max_payload_kg=100.0, density_kg_m3=7
                 analytical_vol = length_m * analytical_area_m2
                 
                 # If mesh volume is crazy, it's likely a solid bounding box.
-                if abs(vol_m3 - analytical_vol) / analytical_vol > 0.5:
+                if analytical_vol > 0 and abs(vol_m3 - analytical_vol) / analytical_vol > 0.5:
                     vol_m3 = analytical_vol
                     calc_method = f"Analytical Override ({length_m:.2f}m length)"
 
@@ -1186,11 +1249,11 @@ def check_total_assembly_payload(elements, max_payload_kg=100.0, density_kg_m3=7
         # --- CALCULATE MASS ---
         weight = vol_m3 * density_kg_m3 if vol_m3 else 0.0
         
-        # --- DIVERT OVERRIDE WEIGHTS ---
+        # --- TRACK VERIFIED VS. OVERRIDE WEIGHTS ---
         if "Analytical Override" in calc_method:
             total_analytical_weight_kg += weight
         else:
-            total_weight_kg += weight
+            verified_weight_kg += weight
         
         # Record the part for our data table
         payload_details.append({
@@ -1200,17 +1263,39 @@ def check_total_assembly_payload(elements, max_payload_kg=100.0, density_kg_m3=7
             "Calculation Method": calc_method
         })
         
-    # --- EVALUATE PASS/FAIL (Based strictly on reliable weights) ---
-    passed = total_weight_kg <= max_payload_kg
+    # --- EVALUATE PASS/FAIL (Combined verified + estimated override weights) ---
+    combined_weight_kg = verified_weight_kg + total_analytical_weight_kg
+    passed = combined_weight_kg <= max_payload_kg
     
     if passed:
-        message = f"Passed: Official assembled panel weight is {total_weight_kg:.1f} kg. (Safe limit: {max_payload_kg} kg)."
+        if total_analytical_weight_kg > 0:
+            message = (
+                f"Passed: Total assembled panel weight is {combined_weight_kg:.1f} kg "
+                f"({verified_weight_kg:.1f} kg verified + {total_analytical_weight_kg:.1f} kg estimated). "
+                f"(Safe limit: {max_payload_kg} kg)."
+            )
+        else:
+            message = f"Passed: Official assembled panel weight is {combined_weight_kg:.1f} kg. (Safe limit: {max_payload_kg} kg)."
     else:
-        message = f"Failed: Panel is too heavy to hoist safely! Official weight is {total_weight_kg:.1f} kg. (Limit: {max_payload_kg} kg). Consider using fewer elements or splitting the panel into smaller assembly sequences."
+        if total_analytical_weight_kg > 0:
+            message = (
+                f"Failed: Panel is too heavy to hoist safely! Combined weight is {combined_weight_kg:.1f} kg "
+                f"({verified_weight_kg:.1f} kg verified + {total_analytical_weight_kg:.1f} kg estimated). "
+                f"(Limit: {max_payload_kg} kg). Consider using fewer elements or splitting the panel into smaller assembly sequences."
+            )
+        else:
+            message = (
+                f"Failed: Panel is too heavy to hoist safely! Official weight is {combined_weight_kg:.1f} kg. "
+                f"(Limit: {max_payload_kg} kg). Consider using fewer elements or splitting the panel into smaller assembly sequences."
+            )
         
     # --- APPEND NOTIFICATION IF OVERRIDES EXIST ---
     if total_analytical_weight_kg > 0:
-        warning = f"\n\n⚠️ Note: An estimated {total_analytical_weight_kg:.1f} kg was excluded from this official payload. Those members triggered the 'Analytical Override' (likely modeled as low-LOD solid blocks rather than thin-walled steel). Please check the 'Numerical Data' table to verify them."
+        warning = (
+            f"Note: {total_analytical_weight_kg:.1f} kg of this total comes from members that triggered the "
+            f"'Analytical Override' (likely modeled as low-LOD solid blocks rather than thin-walled steel) and IS included "
+            f"in the Pass/Fail check. Please check the 'Numerical Data' table to verify them."
+        )
         message += warning
         
     return {
@@ -1218,8 +1303,10 @@ def check_total_assembly_payload(elements, max_payload_kg=100.0, density_kg_m3=7
         "message": message,
         "violating_elements": elements if not passed else [],
         "payload_details": payload_details,
-        "total_weight": total_weight_kg,
-        "total_excluded_weight": total_analytical_weight_kg # Added to dict in case you want to use it for Streamlit UI metrics!
+        "total_weight": combined_weight_kg,
+        "verified_weight": verified_weight_kg,
+        "total_analytical_weight": total_analytical_weight_kg,
+        "total_excluded_weight": total_analytical_weight_kg  # Kept for backwards compatibility with existing UI code
     }
 
 def check_hole_border_clearance(elements, min_clearance_mm=20.0):
@@ -1304,7 +1391,7 @@ def check_hole_border_clearance(elements, min_clearance_mm=20.0):
                         "Hole Radius (mm)": round(hole_radius_mm, 1),
                         "Actual Edge Clearance (mm)": round(actual_clearance_mm, 1),
                         "Required Clearance (mm)": min_clearance_mm,
-                        "Status": "✅ Pass" if is_valid else "❌ Fail"
+                        "Status": "Pass" if is_valid else "Fail"
                     })
 
         except Exception:

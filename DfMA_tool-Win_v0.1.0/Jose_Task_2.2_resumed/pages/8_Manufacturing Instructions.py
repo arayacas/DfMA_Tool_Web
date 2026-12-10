@@ -52,8 +52,8 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.title("CNC & Robotic Manufacturing Instructions")
-st.write("Extracting local drill coordinates for individual LGS members based on Semantic Ontology Connections and Mesh Analysis.")
+st.title("Robotic Manufacturing Instructions")
+st.write("Extracting local drill coordinates for individual LGS members based on Ontology Connections and Mesh Analysis.")
 
 # ============================================================
 # EXTRACTION & NORMALIZATION HELPER FUNCTIONS

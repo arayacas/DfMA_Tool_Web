@@ -72,7 +72,7 @@ except Exception:
 
 """
 Description: 
-    Page 8 - Material Selection and Injection
+    Page 8 - Material Selection
     Reads a material-less IFC file loaded in Start.py, checks member thickness, 
     and dynamically injects Grade 50 (Orange Members) or Grade 33 (Blue Members) Steel materials.
 """
@@ -87,12 +87,13 @@ import ifcopenshell.util.element
 # --- PAGE SETUP ---
 st.set_page_config(layout="wide", page_title="Material Selection", page_icon="🏗️")
 
-st.title("Material Selection & Injection")
-st.markdown("Inject **Grade 50** (thickness ≥ 0.045in) and **Grade 33** (thickness < 0.045in) steel materials into your IFC building model.")
+st.title("Material Selection (Add to BIM file)")
+st.markdown("Select **Grade 50** (thickness ≥ 0.045in) and **Grade 33** (thickness < 0.045in) steel materials into your IFC building model.")
 
 # --- HELPER FUNCTION: Calculate THICKNESS ---
 import pandas as pd
 import ifcopenshell.util.element
+
 
 def calculate_geometric_thickness(member):
     """
@@ -175,10 +176,10 @@ def detect_imperial_units(ifc_file):
         
     return False
 
-# --- 4. THE GATEWAY CHECK ---
+#  GATEWAY CHECK ---
 if 'current_ifc_path' in st.session_state and os.path.exists(st.session_state['current_ifc_path']):
     ifcfile_path = st.session_state['current_ifc_path']
-    st.info("Scanning for physical parts and project units...")
+    st.info("Scanning for physical parts...")
 
     # ==========================================
     # 1. THE BODY: IFC GEOMETRY DATA
@@ -312,11 +313,11 @@ if 'current_ifc_path' in st.session_state and os.path.exists(st.session_state['c
         
                 # --- MAIN INJECTION LOGIC ---
         if 'current_ifc_path' not in st.session_state or not st.session_state['current_ifc_path']:
-            st.warning("⚠️ No IFC file detected. Please go back to the Start page and upload a model.")
+            st.warning("No IFC file detected. Please go back to the Start page and upload a model.")
         else:
-            st.success("✅ Global IFC Model loaded.")
+            st.success("Global IFC Model loaded.")
             
-            if st.button("Inject Steel Materials", type="primary"):
+            if st.button("Proceed with insertion of Steel Materials"):
                 with st.spinner("Calculating 3D geometry and injecting materials... This may take a minute for large buildings."):
                     try:
                         # 1. Load the model
@@ -421,7 +422,7 @@ if 'current_ifc_path' in st.session_state and os.path.exists(st.session_state['c
                 
                 # Retrieve the dynamically extracted panel name
                 panel_name = st.session_state.get('injected_panel_name', 'Panel')
-                download_filename = f"{panel_name}_injected.ifc"
+                download_filename = f"{panel_name}_materialselected.ifc"
                 
                 with open(st.session_state['injected_ifc_path'], "rb") as file:
                     st.download_button(

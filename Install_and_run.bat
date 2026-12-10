@@ -22,6 +22,6 @@ echo Installing required packages...
 pip install --trusted-host pypi.org --trusted-host files.pythonhosted.org -r requirements.txt
 
 echo Launching the DfMA Tool...
-streamlit run DfMA_tool-Win_v0.1.0/Jose_Task_2.2_resumed/Start.py
+streamlit run DfMA_tool-Win_v0.1.0/Jose_Task_2.2_resumed/Panel_Input.py
 
 pause

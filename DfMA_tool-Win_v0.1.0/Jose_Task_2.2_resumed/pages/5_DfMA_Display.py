@@ -25,7 +25,9 @@ if parent_dir not in sys.path:
 import Find_elements
 import Constraints
 import engine
-import Start
+import Panel_Input
+import pandas as pd
+import numpy as np
 
 # --- DYNAMIC PATH RESOLUTION (FOR NESTED PAGES) ---
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -70,7 +72,7 @@ st.markdown(
 )
 
 st.title("3D Panel Visualizer")
-assemble_flat = st.toggle("🔄 Evaluate Panel Laying Down (Rotate 90°)", value=False)
+assemble_flat = st.toggle("Evaluate Panel Laying Down (Rotate 90°)", value=False)
 
 # --- 3. LOAD CLOUD-SAFE CONSTRAINTS ---
 config_path = st.session_state.get('config_path', None)
@@ -351,7 +353,7 @@ if "design_params" not in st.session_state:
 
 # --- HARDWARE SELECTION UI (SIDEBAR) ---
 st.sidebar.markdown("---")
-st.sidebar.markdown("###Robotic Cell Presets")
+st.sidebar.markdown("Robotic Cell Presets")
 st.sidebar.write("Select the robotic system you are analyzing this panel for:")
 
 selected_hardware = st.sidebar.selectbox(
@@ -795,9 +797,13 @@ if 'current_ifc_path' in st.session_state and os.path.exists(st.session_state['c
             if not part_count_report["passed"]: st.error(part_count_report["message"])
             else: st.success(part_count_report["message"]) 
             
-            if not stud_spacing_report["passed"]: st.error(stud_spacing_report["message"])
-            else: st.success(stud_spacing_report["message"])
-
+            if not stud_spacing_report["passed"]:
+                st.error(stud_spacing_report["message"])
+            elif stud_spacing_report.get("has_warning", False):
+                st.warning(stud_spacing_report["message"])
+            else:
+                st.success(stud_spacing_report["message"])
+    
             if not joist_uniformity_report["passed"]: st.error(joist_uniformity_report["message"])
             else: st.success(joist_uniformity_report["message"]) 
 
@@ -815,6 +821,79 @@ if 'current_ifc_path' in st.session_state and os.path.exists(st.session_state['c
 
             if not clearance_report["passed"]: st.error(clearance_report["message"])
             else: st.success(clearance_report["message"])
+
+            st.markdown("---")
+            st.markdown("### DfMA Report")
+
+            # --- RESOLVE PANEL NAME ---
+            panel_name = "Panel"
+            if "original_ifc_name" in st.session_state:
+                original_name = st.session_state["original_ifc_name"]
+                if original_name.lower().endswith(".ifc"):
+                    panel_name = original_name[:-4]
+                else:
+                    panel_name = original_name
+
+            # --- COMPILE ALL 15 RULE RESULTS ---
+            def get_rule_status(report, warning_type=None):
+                if warning_type == "custom_holes":
+                    return "Warning" if report.get("has_holes") else "Pass"
+                if warning_type == "tracks":
+                    if not report.get("has_tracks", True):
+                        return "Warning"
+                    return "Pass" if report["passed"] else "Fail"
+                if warning_type == "stud_spacing":
+                    if not report["passed"]:
+                        return "Fail"
+                    return "Warning" if report.get("has_warning", False) else "Pass"
+                return "Pass" if report["passed"] else "Fail"
+
+            raw_reports = [
+                ("DfA", "Overall Panel Dimensions", size_rule_report, None),
+                ("DfA", "Horizontal Hole Alignment", alignedhole_rule_report, None),
+                ("DfM", "Custom Hole Detection", customhole_rule_report, "custom_holes"),
+                ("DfA", "Track Continuity", track_rule_report, "tracks"),
+                ("DfA", "Vertical Track Hole Alignment", track_hole_report, None),
+                ("DfM", "Maximum Individual Element Weight", weight_report, None),
+                ("DfM", "Hole Size Standardization", hole_size_report, None),
+                ("DfM", "Part Count Limit", part_count_report, None),
+                ("DfA", "Standardized Stud Spacing", stud_spacing_report, "stud_spacing"),
+                ("DfM", "Uniform Joist Depth", joist_uniformity_report, None),
+                ("DfM", "Maximum Part Size", part_size_report, None),
+                ("DfA", "Center of Gravity Balance", cog_report, None),
+                ("DfM", "Slanted Beam Angle", slanted_beam_report, None),
+                ("DfA", "Total Assembly Payload", payload_report, None),
+                ("DfM", "Hole Border Clearance", clearance_report, None),
+            ]
+
+            report_rows = []
+            for category, rule_name, report, warning_type in raw_reports:
+                status = get_rule_status(report, warning_type)
+                message = report["message"]
+
+                report_rows.append({
+                    "Panel Name": panel_name,
+                    "Category": category,
+                    "Rule Name": rule_name,
+                    "Status": status,
+                    "Details": message.replace("\n", " "),
+                })
+
+            df_report = pd.DataFrame(report_rows)
+
+            # --- SUMMARY TABLE & CSV DOWNLOAD ---
+            st.markdown(f"#### Summary Table: {panel_name}")
+            st.dataframe(df_report, use_container_width=True, hide_index=True)
+
+            safe_panel_name = panel_name.replace("/", "_").replace("\\", "_").replace(" ", "_")
+            csv_bytes = df_report.to_csv(index=False).encode("utf-8-sig")
+
+            st.download_button(
+                label=f"Download {panel_name} DfMA Report (.CSV)",
+                data=csv_bytes,
+                file_name=f"{safe_panel_name}_DfMA_Report.csv",
+                mime="text/csv",
+            )
 
     except Exception as e:
         st.error(f"Oops, something went wrong reading the IFC: {e}")
