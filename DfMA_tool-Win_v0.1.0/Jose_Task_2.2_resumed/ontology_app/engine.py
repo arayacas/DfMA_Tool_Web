@@ -2001,7 +2001,8 @@ def to_ttl(summary):
     g = Graph()
     g.parse(str(TBOX), format="turtle")   # TBox: classes, properties, disjointness, SWRL
     g.bind("", NS)
-
+    g.add((U("hasMember"), RDF.type, OWL.ObjectProperty))
+    g.add((U("belongsToPanel"), RDF.type, OWL.ObjectProperty))
     def U(x): return URIRef(str(NS) + x)
     def f(v): return Literal(float(v), datatype=XSD.float)
 
@@ -2039,6 +2040,9 @@ def to_ttl(summary):
         s = U(e["gid"])
         g.add((s, RDF.type, OWL.NamedIndividual))
         g.add((s, RDF.type, U(e["cls"])))
+        if e.get("panel_id"):
+            g.add((U(e["panel_id"]), U("hasMember"), s))
+            g.add((s, U("belongsToPanel"), U(e["panel_id"])))
         # reified Geometric_Information node
         geo_vals = {"hasWidth": e["width"], "hasThickness": e["thickness"],
                     "hasLength": e["length"], "hasNetCrossSectionalArea": e["area"]}
